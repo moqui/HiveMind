@@ -12,7 +12,8 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/xml-screen-3.xsd">
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/xml-screen-3.xsd"
+        condition="hmViewAuthorized">
 
     <parameter name="workEffortId" from="rootWorkEffortId ?: workEffortId" required="true"/>
     <parameter name="rootWorkEffortId" from="rootWorkEffortId ?: workEffortId"/>
@@ -27,6 +28,9 @@ along with this software (see the LICENSE.md file). If not, see
     <pre-actions>
         <if condition="rootWorkEffortId"><set field="workEffortId" from="rootWorkEffortId"/></if>
         <set field="rootWorkEffortId" from="workEffortId"/>
+        <!-- Only project parties, or projects with general visibility, may view this project (same rule as FindProject/MyProjects) -->
+        <set field="hmAuthWe" from="ec.entity.find(&apos;mantle.work.effort.WorkEffort&apos;).condition(&apos;workEffortId&apos;, workEffortId).one()"/>
+        <set field="hmViewAuthorized" from="hmAuthWe != null &amp;&amp; ((hmAuthWe.visibilityEnumId in [&apos;WevGeneral&apos;, &apos;WevAllUsers&apos;]) || (ec.user.userAccount?.partyId != null &amp;&amp; ec.entity.find(&apos;mantle.work.effort.WorkEffortParty&apos;).condition(&apos;workEffortId&apos;, workEffortId).condition(&apos;partyId&apos;, ec.user.userAccount.partyId).conditionDate(null, null, ec.user.nowTimestamp).count() &gt; 0))"/>
     </pre-actions>
     <actions>
         <entity-find-one entity-name="mantle.work.effort.WorkEffort" value-field="workEffort"/>
@@ -192,4 +196,7 @@ along with this software (see the LICENSE.md file). If not, see
             </form-list>
         </row-col></container-row>
     </widgets>
+    <fail-widgets>
+        <label text="You are not authorized to view this project." type="h4"/>
+    </fail-widgets>
 </screen>
